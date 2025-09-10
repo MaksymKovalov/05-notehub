@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { QueryClient, QueryClientProvider, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
-import { fetchNotes, createNote, deleteNote } from '../../services/noteService';
-import type { CreateNoteRequest } from '../../types/note';
+import { fetchNotes } from '../../services/noteService';
 import SearchBox from '../SearchBox/SearchBox';
 import Pagination from '../Pagination/Pagination';
 import NoteList from '../NoteList/NoteList';
@@ -12,21 +10,11 @@ import Modal from '../Modal/Modal';
 import NoteForm from '../NoteForm/NoteForm';
 import css from './App.module.css';
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000,
-    },
-  },
-});
-
-const AppContent = () => {
+const App = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebounce(search, 500);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const queryClient = useQueryClient();
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['notes', currentPage, debouncedSearch],
@@ -38,20 +26,6 @@ const AppContent = () => {
     placeholderData: (previousData) => previousData,
   });
 
-  const createNoteMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-      setIsModalOpen(false);
-    },
-  });
-
-  const deleteNoteMutation = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-    },
-  });
 
   const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
     setSearch(event.target.value);
@@ -62,13 +36,6 @@ const AppContent = () => {
     setCurrentPage(selected + 1);
   };
 
-  const handleCreateNote = async (values: CreateNoteRequest) => {
-    await createNoteMutation.mutateAsync(values);
-  };
-
-  const handleDeleteNote = (id: string) => {
-    deleteNoteMutation.mutate(id);
-  };
 
   if (isLoading) return <div>Завантаження...</div>;
   if (isError) return <div>Помилка завантаження нотаток: {error?.message || 'Невідома помилка'}</div>;
@@ -93,10 +60,7 @@ const AppContent = () => {
       </header>
 
       {data && data.notes && data.notes.length > 0 && (
-        <NoteList
-          notes={data.notes}
-          onDeleteNote={handleDeleteNote}
-        />
+        <NoteList notes={data.notes} />
       )}
 
       {data && data.notes && data.notes.length === 0 && (
@@ -107,23 +71,10 @@ const AppContent = () => {
 
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm
-            onSubmit={handleCreateNote}
-            onCancel={() => setIsModalOpen(false)}
-            isSubmitting={createNoteMutation.isPending}
-          />
+          <NoteForm onCancel={() => setIsModalOpen(false)} />
         </Modal>
       )}
     </div>
-  );
-};
-
-const App = () => {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <AppContent />
-      <ReactQueryDevtools initialIsOpen={false} />
-    </QueryClientProvider>
   );
 };
 

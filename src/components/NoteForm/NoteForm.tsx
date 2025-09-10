@@ -1,12 +1,12 @@
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CreateNoteRequest } from '../../types/note';
+import { createNote } from '../../services/noteService';
 import css from './NoteForm.module.css';
 
 interface NoteFormProps {
-  onSubmit: (values: CreateNoteRequest) => Promise<void>;
   onCancel: () => void;
-  isSubmitting?: boolean;
 }
 
 const validationSchema = Yup.object({
@@ -27,12 +27,26 @@ const initialValues: CreateNoteRequest = {
   tag: 'Todo',
 };
 
-const NoteForm = ({ onSubmit, onCancel, isSubmitting = false }: NoteFormProps) => {
+const NoteForm = ({ onCancel }: NoteFormProps) => {
+  const queryClient = useQueryClient();
+  
+  const mutation = useMutation({
+    mutationFn: createNote,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+      onCancel();
+    },
+  });
+
+  const handleSubmit = async (values: CreateNoteRequest) => {
+    await mutation.mutateAsync(values);
+  };
+
   return (
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={onSubmit}
+      onSubmit={handleSubmit}
     >
       {({ isSubmitting: formikIsSubmitting }) => (
         <Form className={css.form}>
@@ -87,7 +101,7 @@ const NoteForm = ({ onSubmit, onCancel, isSubmitting = false }: NoteFormProps) =
             <button
               type="submit"
               className={css.submitButton}
-              disabled={isSubmitting || formikIsSubmitting}
+              disabled={mutation.isPending || formikIsSubmitting}
             >
               Create note
             </button>

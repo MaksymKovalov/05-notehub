@@ -15,13 +15,6 @@ export interface FetchNotesResponse {
   totalPages: number;
 }
 
-export interface CreateNoteResponse {
-  data: Note;
-}
-
-export interface DeleteNoteResponse {
-  data: Note;
-}
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -53,8 +46,8 @@ export const fetchNotes = async ({
 
 export const createNote = async (
   noteData: CreateNoteRequest
-): Promise<CreateNoteResponse> => {
-  const response = await api.post<CreateNoteResponse>(
+): Promise<Note> => {
+  const response = await api.post<Note>(
     '/notes',
     noteData
   );
@@ -62,8 +55,8 @@ export const createNote = async (
   return response.data;
 };
 
-export const deleteNote = async (id: string): Promise<DeleteNoteResponse> => {
-  const response = await api.delete<DeleteNoteResponse>(
+export const deleteNote = async (id: string): Promise<Note> => {
+  const response = await api.delete<Note>(
     `/notes/${id}`
   );
 
